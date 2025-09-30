@@ -19,7 +19,7 @@ impl EventSink {
         Default::default()
     }
 
-    /// Return `true` if there're pending events.
+    /// Return `true` if there are no pending events.
     #[inline]
     pub fn is_empty(&self) -> bool {
         self.window_events.is_empty()

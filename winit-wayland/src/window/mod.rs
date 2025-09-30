@@ -15,7 +15,7 @@ use sctk::shell::xdg::window::{Window as SctkWindow, WindowDecorations};
 use sctk::shell::WaylandSurface;
 use tracing::warn;
 use winit_core::cursor::Cursor;
-use winit_core::error::{NotSupportedError, RequestError};
+use winit_core::error::{NotSupportedError, OsError, RequestError};
 use winit_core::event::{Ime, WindowEvent};
 use winit_core::event_loop::AsyncRequestSerial;
 use winit_core::monitor::{Fullscreen, MonitorHandle as CoreMonitorHandle};
@@ -250,6 +250,22 @@ impl Window {
     #[inline]
     pub fn surface(&self) -> &WlSurface {
         self.window.wl_surface()
+    }
+
+    #[inline]
+    pub fn create_region(&self) -> Result<Region, OsError> {
+        Region::new(&*self.compositor).map_err(|err| os_error!(err))
+    }
+
+    #[inline]
+    pub fn set_input_region(&self, region: Option<Region>) {
+        // lifetimes don't line up nicely as a map here because the &WlRegion doesn't live long
+        if let Some(region) = region {
+            self.window.set_input_region(Some(region.wl_region()));
+        } else {
+            self.window.set_input_region(None);
+        };
+        self.window.commit();
     }
 }
 

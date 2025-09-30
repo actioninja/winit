@@ -17,10 +17,14 @@ use std::ffi::c_void;
 use std::ptr::NonNull;
 
 use dpi::{LogicalSize, PhysicalSize};
+use sctk::compositor::Region;
 use sctk::reexports::client::protocol::wl_surface::WlSurface;
 use sctk::reexports::client::Proxy;
+use sctk::shell::WaylandSurface;
 use sctk::shm::slot::{Buffer, CreateBufferError, SlotPool};
+use wayland_client::protocol::wl_region::WlRegion;
 use wayland_client::protocol::wl_shm::Format;
+use winit_core::error::OsError;
 use winit_core::event_loop::ActiveEventLoop as CoreActiveEventLoop;
 use winit_core::window::{
     ActivationToken, PlatformWindowAttributes, Window as CoreWindow, WindowId,
@@ -79,12 +83,35 @@ pub trait EventLoopBuilderExtWayland {
 pub trait WindowExtWayland {
     /// Returns `xdg_toplevel` of the window or [`None`] if the window is X11 window.
     fn xdg_toplevel(&self) -> Option<NonNull<c_void>>;
+
+    /// get the backing `wl_surface` of the window or [`None`] if the window is X11 window.
+    fn wayland_surface(&self) -> Option<&WlSurface>;
+
+    fn create_region(&self) -> Result<Region, OsError>;
+
+    fn set_input_region(&self, region: Option<Region>) -> Option<()>;
 }
 
 impl WindowExtWayland for dyn CoreWindow + '_ {
     #[inline]
     fn xdg_toplevel(&self) -> Option<NonNull<c_void>> {
         self.cast_ref::<Window>()?.xdg_toplevel()
+    }
+
+    #[inline]
+    fn wayland_surface(&self) -> Option<&WlSurface> {
+        Some(self.cast_ref::<Window>()?.surface())
+    }
+
+    fn create_region(&self) -> Result<Region, OsError> {
+        self.cast_ref::<Window>()
+            .ok_or(os_error!("Failed to downcast, are you on wayland?"))?
+            .create_region()
+    }
+
+    fn set_input_region(&self, region: Option<Region>) -> Option<()> {
+        self.cast_ref::<Window>()?.set_input_region(region);
+        Some(())
     }
 }
 
