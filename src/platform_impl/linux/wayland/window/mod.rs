@@ -229,6 +229,17 @@ impl Window {
     pub(crate) fn xdg_toplevel(&self) -> Option<NonNull<c_void>> {
         NonNull::new(self.window.xdg_toplevel().id().as_ptr().cast())
     }
+
+    #[inline]
+    pub(crate) fn create_region(&self) -> Region {
+        Region::new(&*self.compositor).expect("Failed to create window region, global error")
+    }
+
+    #[inline]
+    pub(crate) fn set_input_region(&self, region: Option<Region>) {
+        self.window.set_input_region(region.as_ref().map(|r| r.wl_region()));
+        self.window.commit();
+    }
 }
 
 impl Window {

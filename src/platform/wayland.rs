@@ -14,12 +14,13 @@
 //! * `wayland-csd-adwaita-crossfont`.
 //! * `wayland-csd-adwaita-notitle`.
 
-use std::ffi::c_void;
-use std::ptr::NonNull;
-
 use crate::event_loop::{ActiveEventLoop, EventLoop, EventLoopBuilder};
 use crate::monitor::MonitorHandle;
 use crate::window::{Window, WindowAttributes};
+use sctk::compositor::Region;
+use std::ffi::c_void;
+use std::ptr::NonNull;
+use wayland_client::protocol::wl_surface::WlSurface;
 
 pub use crate::window::Theme;
 
@@ -81,6 +82,13 @@ impl<T> EventLoopBuilderExtWayland for EventLoopBuilder<T> {
 pub trait WindowExtWayland {
     /// Returns `xdg_toplevel` of the window or [`None`] if the window is X11 window.
     fn xdg_toplevel(&self) -> Option<NonNull<c_void>>;
+
+    /// get the backing `wl_surface` of the window or [`None`] if the window is X11 window.
+    fn wayland_surface(&self) -> Option<&WlSurface>;
+
+    fn create_region(&self) -> Option<Region>;
+
+    fn set_input_region(&self, region: Option<Region>) -> Option<()>;
 }
 
 impl WindowExtWayland for Window {
@@ -92,6 +100,30 @@ impl WindowExtWayland for Window {
             crate::platform_impl::Window::X(_) => None,
             #[cfg(wayland_platform)]
             crate::platform_impl::Window::Wayland(window) => window.xdg_toplevel(),
+        }
+    }
+
+    fn wayland_surface(&self) -> Option<&WlSurface> {
+        match &self.window {
+            crate::platform_impl::Window::X(_) => None,
+            crate::platform_impl::Window::Wayland(window) => Some(window.surface()),
+        }
+    }
+
+    fn create_region(&self) -> Option<Region> {
+        match &self.window {
+            crate::platform_impl::Window::X(_) => None,
+            crate::platform_impl::Window::Wayland(window) => Some(window.create_region()),
+        }
+    }
+
+    fn set_input_region(&self, region: Option<Region>) -> Option<()> {
+        match &self.window {
+            crate::platform_impl::Window::X(_) => None,
+            crate::platform_impl::Window::Wayland(window) => {
+                window.set_input_region(region);
+                Some(())
+            },
         }
     }
 }
